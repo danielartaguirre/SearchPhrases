@@ -1,4 +1,9 @@
-function $S(selector) { return document.querySelector(selector); }
+// ============================================================================
+//  DATA SOURCE OF TRUTH
+//  This file contains ONLY the phrase data and language map. Do not add
+//  rendering/UI logic here — all front-end behavior lives in js/app.js, which
+//  reads the globals defined below. This keeps the data easy to maintain.
+// ============================================================================
 
 const tableHeaders = [
     "Phrase", "Output", "Notes", "Examples"
@@ -127,79 +132,6 @@ const dexData = [
     [,,"{name} search will search anywhere in a pokemon name"],
     [,,"<a href='https://redd.it/1e5uhuv'>BUG?</a>: Searches do not take priority over each other"],
 ];
-
-const pages = [ // [buttonId, linkedPageId, loadLinkPhrase]
-    ['phraseBTN',  'phrasePage', 'phrase'],
-    ['friendBTN',  'friendPage', 'friend'],
-    ['dexBTN',     'dexPage',    'dex'],
-    ['linkBTN',    'linkPage',   'link'],
-    ['creditBTN',  'creditPage', 'credit'],
-    ['aboutBTN',   'aboutPage',  'about'],
-];
-
-function doGet(map, key, dft) {
-    let val = map[key];
-    if (map[key] == null) {
-	console.error(`key ${key} has no value, defaulting to english`);
-	val = dft
-    }
-    return val;
-}
-
-function buildPage() {
-    let lang = $S('#languageModal').value;
-    let strs = doGet(LANGUAGE_MAP, lang, LANGUAGE_MAP["English"]);
-    let lang_tableHeaders = doGet(strs, 'tableHeaders', tableHeaders);
-    let lang_phraseData = doGet(strs, 'phraseData', phraseData);
-    let lang_friendData = doGet(strs, 'friendData', friendData);
-    let lang_dexData = doGet(strs, 'dexData', dexData);
-    buildTable('phraseTable', lang_phraseData, lang_tableHeaders );
-    buildTable('friendTable', lang_friendData, lang_tableHeaders );
-    buildTable('dexTable', lang_dexData, lang_tableHeaders );
-}
-
-function buildTable(id, data, headers) {
-    let curTable = "<tr>";
-    for (let row of headers) {
-	curTable += `<th id=phraseHead>${row}</th>`;
-    }
-    curTable += "</tr>";
-    for (let row of data) {
-	let doID = row[4] || false;
-	let addtd = `<td${doID?' class=phraseRow':''}>`
-	curTable += `<tr>${addtd}${row[0]||""}</td>` +
-	    `${addtd}${row[1]||""}</td>` +
-	    `${addtd}${row[2]||""}</td>` +
-	    `${addtd}${row[3]||""}</td></tr>`;
-    }
-    $S(`#${id}`).innerHTML = curTable;
-}
-
-function pageShift(btn, page, altPages) {
-    $S(`#${btn}`).addEventListener('click', (e)=>{
-	$S(`#${page}`).classList.remove('hide');
-	for (let altPage of altPages) {
-	    $S(`#${altPage}`).classList.add('hide');
-	}
-    });
-}
-
-window.addEventListener('load', () => {
-    let loadLink = document.URL.split('#')[1];
-    for (let [btn, page, linker] of pages) {
-	pageShift(btn, page, pages.map(e=>e[1]).filter(e=>e!=page));
-	if (linker && loadLink && loadLink.toLowerCase().includes(linker)) {
-	    $S(`#${btn}`).click();
-	}
-    }
-    let curLangs = '';
-    for (let lang of Object.keys(LANGUAGE_MAP)) {
-	curLangs += `<option val="${lang}">${lang}</option>`
-    }
-    $S('#languageModal').innerHTML = curLangs;
-    $S('#languageModal').addEventListener('change', buildPage);
-    buildPage();
-});
 
 const LANGUAGE_MAP = {
     "English" : {
