@@ -9,13 +9,13 @@
     <title>Search Phrases by leidwesen</title>
     <meta name="description" content="A complete list of all Pokemon GO search phrases, their uses, examples, issues, and advanced tips (+ friends list phrases)">
 
-    <!-- Apply saved theme before paint to avoid a flash of the wrong theme -->
+    <!-- Apply theme before paint. Default is LIGHT (ignores OS preference);
+         only an explicit saved choice can switch to dark. -->
     <script>
       (function () {
-        try {
-          var t = localStorage.getItem('sp-theme');
-          if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
-        } catch (e) {}
+        var t = 'light';
+        try { if (localStorage.getItem('sp-theme') === 'dark') t = 'dark'; } catch (e) {}
+        document.documentElement.setAttribute('data-theme', t);
       })();
     </script>
 
@@ -36,6 +36,7 @@
 
         <div class="nav-right">
           <nav class="navlinks" id="navlinks" aria-label="Pages">
+            <button class="navlink navlink-home" data-tab="phrase" type="button">Search Phrases</button>
             <button class="navlink" data-tab="link" type="button">Useful Links</button>
             <button class="navlink" data-tab="credit" type="button">Credits</button>
             <button class="navlink" data-tab="about" type="button">What is this?</button>

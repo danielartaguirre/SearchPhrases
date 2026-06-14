@@ -502,9 +502,8 @@
    *  THEME
    * ============================================================ */
   function currentTheme() {
-    const explicit = document.documentElement.getAttribute("data-theme");
-    if (explicit) return explicit;
-    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    // light is the default; only an explicit dark choice overrides it
+    return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
   }
   let themeAnimTimer = null;
   function toggleTheme() {

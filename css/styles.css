@@ -159,6 +159,7 @@ a:hover { color: var(--link-hover); text-decoration: underline; }
 }
 .navlink:hover { color: var(--fg); background: var(--chip-bg); }
 .navlink.is-active { color: var(--accent); background: var(--accent-soft); }
+.navlink-home { display: none; } /* only shown inside the mobile hamburger menu */
 .icon-btn.hamburger { display: none; } /* desktop: hidden (overrides .icon-btn display) */
 
 .icon-btn {
@@ -510,6 +511,7 @@ body.filters-open .filter-bar { grid-template-rows: 1fr; }
   }
   body.nav-open .navlinks { display: flex; }
   .navlink { padding: 11px 12px; }
+  .navlink-home { display: block; } /* home link appears in the hamburger */
   .icon-btn.hamburger { display: grid; }
 
   .filter-chips { padding-top: 10px; }
