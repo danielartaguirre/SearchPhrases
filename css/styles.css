@@ -202,7 +202,7 @@ a:hover { color: var(--link-hover); text-decoration: underline; }
 }
 .search-input {
   width: 100%; font: inherit; font-size: 1rem;
-  padding: 12px 42px 12px 40px;
+  padding: 5px 42px 5px 40px;
   color: var(--fg); background: var(--bg-elev);
   border: 1px solid var(--border-strong); border-radius: 999px;
   box-shadow: var(--shadow); transition: border-color .15s, box-shadow .15s;
