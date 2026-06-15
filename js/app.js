@@ -35,6 +35,58 @@
   const reduceMotion = () =>
     window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  /* ---------- search-term highlighting (Google-style <mark>) ---------- */
+  function unhighlight(root) {
+    const marks = root.querySelectorAll("mark.hl");
+    for (const m of marks) {
+      const parent = m.parentNode;
+      parent.replaceChild(document.createTextNode(m.textContent), m);
+      parent.normalize(); // merge adjacent text nodes back together
+    }
+  }
+
+  // wrap occurrences of `q` (already lowercased) in <mark>, walking text nodes
+  // only so embedded HTML and phrase tokens with special chars stay intact
+  function highlight(root, q) {
+    unhighlight(root);
+    if (!q) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (n.nodeValue && n.nodeValue.toLowerCase().includes(q)) nodes.push(n);
+    }
+    for (const node of nodes) {
+      const text = node.nodeValue, lower = text.toLowerCase();
+      const frag = document.createDocumentFragment();
+      let pos = 0, idx = lower.indexOf(q);
+      while (idx !== -1) {
+        if (idx > pos) frag.appendChild(document.createTextNode(text.slice(pos, idx)));
+        const mark = document.createElement("mark");
+        mark.className = "hl";
+        mark.textContent = text.slice(idx, idx + q.length);
+        frag.appendChild(mark);
+        pos = idx + q.length;
+        idx = lower.indexOf(q, pos);
+      }
+      if (pos < text.length) frag.appendChild(document.createTextNode(text.slice(pos)));
+      node.parentNode.replaceChild(frag, node);
+    }
+  }
+
+  // highlight matches in the active data view; clear marks everywhere else
+  function refreshHighlights() {
+    const q = state.query.trim().toLowerCase();
+    const onData = DATA_TABS.includes(state.tab);
+    for (const tab of TABS) {
+      const view = $(tab.view);
+      const activeData = onData && tab.id === state.tab && q;
+      for (const entry of $$(".entry", view)) {
+        if (activeData && !entry.classList.contains("hide")) highlight(entry, q);
+        else if (entry.querySelector("mark.hl")) unhighlight(entry);
+      }
+    }
+  }
+
   // Re-trigger a one-shot CSS entrance animation on an element.
   function animateIn(el) {
     if (!el || reduceMotion()) return;
@@ -72,7 +124,7 @@
   const state = {
     tab: "phrase",
     query: "",
-    cat: "all",
+    cats: new Set(), // selected category ids (empty = show all)
     bugs: false,
     lang: "English",
   };
@@ -272,21 +324,19 @@
     region.classList.remove("hide");
     const model = models[state.tab];
 
-    const makeChip = (label, value, cls) => {
+    // category chips are multi-selectable; clicking a selected one deselects it
+    const makeChip = (label, value) => {
       const b = document.createElement("button");
       b.type = "button";
-      b.className = "chip" + (cls ? " " + cls : "");
+      b.className = "chip";
       b.dataset.cat = value;
       b.textContent = label;
-      b.setAttribute("aria-pressed", String(state.cat === value || (value === "all" && state.cat === "all")));
-      if ((state.cat === value) || (value === "all" && state.cat === "all")) b.classList.add("is-active");
+      const active = state.cats.has(value);
+      b.setAttribute("aria-pressed", String(active));
+      if (active) b.classList.add("is-active");
       b.addEventListener("click", () => {
-        if (value === "bugs") {
-          state.bugs = !state.bugs;
-        } else {
-          state.cat = value;
-          if (value !== "all") state.bugs = state.bugs; // unchanged
-        }
+        if (state.cats.has(value)) state.cats.delete(value); // toggle off
+        else state.cats.add(value);
         applyFilters();
         buildFilterBar();
         syncURL();
@@ -294,31 +344,43 @@
       return b;
     };
 
-    bar.appendChild(makeChip("All", "all"));
-    for (const c of model.categories) {
-      bar.appendChild(makeChip(displayCat(c.label), c.id));
-    }
+    const allIds = model.categories.map((c) => c.id);
+    const allSelected = allIds.length > 0 && allIds.every((id) => state.cats.has(id));
 
-    // bug toggle chip with count
-    const bugCount = model.categories.reduce(
-      (n, c) => n + c.entries.filter((e) => e.buggy).length, 0);
-    const bugChip = document.createElement("button");
-    bugChip.type = "button";
-    bugChip.className = "chip chip-bug" + (state.bugs ? " is-active" : "");
-    bugChip.dataset.cat = "bugs";
-    bugChip.setAttribute("aria-pressed", String(state.bugs));
-    bugChip.innerHTML = "<span class='bug-ic'>" + ICON.bug + "</span> Bugs <span class='chip-count'>" + bugCount + "</span>";
-    bugChip.addEventListener("click", () => {
-      state.bugs = !state.bugs;
+    // "All" toggles select-all / deselect-all
+    const allChip = document.createElement("button");
+    allChip.type = "button";
+    allChip.className = "chip chip-all" + (allSelected ? " is-active" : "");
+    allChip.dataset.cat = "all";
+    allChip.textContent = "All";
+    allChip.setAttribute("aria-pressed", String(allSelected));
+    allChip.addEventListener("click", () => {
+      state.cats.clear();
+      if (!allSelected) allIds.forEach((id) => state.cats.add(id)); // select all
       applyFilters();
       buildFilterBar();
       syncURL();
     });
-    bar.appendChild(bugChip);
+    bar.appendChild(allChip);
+    for (const c of model.categories) {
+      bar.appendChild(makeChip(displayCat(c.label), c.id));
+    }
 
-    // reflect "a filter is active" on the collapsed mobile toggle
-    const active = state.cat !== "all" || state.bugs;
-    $("#filterToggle").classList.toggle("has-active", active);
+    // "Show Only Bugs" switch (toggled via #bugSwitch, wired once in init).
+    const bugCount = model.categories.reduce(
+      (n, c) => n + c.entries.filter((e) => e.buggy).length, 0);
+    const bugSwitch = $("#bugSwitch");
+    bugSwitch.setAttribute("aria-checked", String(state.bugs));
+    bugSwitch.classList.toggle("on", state.bugs);
+    $("#bugCount").textContent = bugCount;
+
+    // bugs-only overrides category filters: they are cleared and disabled
+    $$("#filterChips .chip").forEach((c) => { c.disabled = state.bugs; });
+
+    // reflect "a filter is active" on the (collapsed) toggle — drives the blue border.
+    // Selecting all (or none) shows everything, so that doesn't count as narrowing.
+    const narrowing = state.cats.size > 0 && state.cats.size < allIds.length;
+    $("#filterToggle").classList.toggle("has-active", narrowing || state.bugs);
   }
 
   /* ============================================================
@@ -344,6 +406,7 @@
     if (isInfo) {
       $("#emptyState").classList.add("hide");
       updateTabCounts();
+      refreshHighlights();
       return;
     }
 
@@ -352,7 +415,7 @@
 
     for (const catg of model.categories) {
       const section = model.sections.get(catg.id);
-      const catMatch = state.cat === "all" || state.cat === catg.id;
+      const catMatch = state.cats.size === 0 || state.cats.has(catg.id);
       let visibleInCat = 0;
 
       $$(".entry", section).forEach((row) => {
@@ -369,6 +432,7 @@
 
     $("#emptyState").classList.toggle("hide", totalVisible > 0);
     updateTabCounts();
+    refreshHighlights();
   }
 
   /* show live match counts on data tabs when a search/bug filter is active */
@@ -415,7 +479,7 @@
     if (!DATA_TABS.includes(tabId) && !INFO_TABS.includes(tabId)) tabId = "phrase";
     state.tab = tabId;
     if (fromUser && DATA_TABS.includes(tabId)) {
-      state.cat = "all"; // categories differ per tab
+      state.cats.clear(); // categories differ per tab
     }
     document.body.classList.toggle("info-active", INFO_TABS.includes(tabId));
     buildFilterBar();
@@ -475,7 +539,7 @@
     const p = new URLSearchParams();
     if (state.tab !== "phrase") p.set("tab", state.tab);
     if (state.query.trim()) p.set("q", state.query.trim());
-    if (state.cat !== "all") p.set("cat", state.cat);
+    if (state.cats.size) p.set("cat", [...state.cats].join(","));
     if (state.bugs) p.set("bugs", "1");
     const qs = p.toString();
     const url = qs ? "?" + qs : location.pathname;
@@ -494,7 +558,7 @@
     }
     if (tab) state.tab = tab;
     if (p.get("q")) state.query = p.get("q");
-    if (p.get("cat")) state.cat = p.get("cat");
+    if (p.get("cat")) state.cats = new Set(p.get("cat").split(",").filter(Boolean));
     if (p.get("bugs") === "1") state.bugs = true;
   }
 
@@ -572,8 +636,9 @@
       });
     });
 
-    // brand acts as "home" (back to Phrases)
+    // brand + breadcrumb act as "home" (back to Phrases)
     $("#brandHome").addEventListener("click", () => { setTab("phrase", true); closeNav(); });
+    $("#backToHome").addEventListener("click", () => setTab("phrase", true));
 
     // mobile hamburger menu
     const navToggle = $("#navToggle");
@@ -594,9 +659,18 @@
       document.body.classList.toggle("filters-open", open);
       filterToggle.setAttribute("aria-expanded", String(open));
     };
-    setFilters(window.innerWidth > 720);
+    setFilters(false); // collapsed by default on every viewport
     filterToggle.addEventListener("click", () => {
       setFilters(!document.body.classList.contains("filters-open"));
+    });
+
+    // "Show Only Bugs" switch — clears & disables other filters while on
+    $("#bugSwitch").addEventListener("click", () => {
+      state.bugs = !state.bugs;
+      if (state.bugs) state.cats.clear();
+      applyFilters();
+      buildFilterBar();
+      syncURL();
     });
 
     // search
@@ -639,7 +713,7 @@
 
     // empty-state reset
     $("#emptyReset").addEventListener("click", () => {
-      state.query = ""; state.cat = "all"; state.bugs = false;
+      state.query = ""; state.cats.clear(); state.bugs = false;
       search.value = "";
       $("#searchClear").classList.add("hide");
       buildFilterBar(); applyFilters(); syncURL();

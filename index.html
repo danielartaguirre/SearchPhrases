@@ -55,22 +55,6 @@
         </div>
       </div>
 
-      <!-- Search -->
-      <div class="search-wrap">
-        <svg class="ic search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-        <input
-          id="search"
-          class="search-input"
-          type="search"
-          autocomplete="off"
-          spellcheck="false"
-          placeholder="Search phrases, outputs, notes…"
-          aria-label="Search phrases">
-        <button id="searchClear" class="search-clear hide" type="button" aria-label="Clear search">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
-        </button>
-      </div>
-
       <!-- Primary (data) tabs -->
       <nav class="tabs" id="tabs" aria-label="Phrase sets">
         <button class="tab is-active" data-tab="phrase" type="button">Phrases</button>
@@ -78,20 +62,55 @@
         <button class="tab" data-tab="dex" type="button">Pokédex</button>
       </nav>
 
-      <!-- Category filters (collapsible on mobile) -->
-      <div class="filter-region" id="filterRegion">
+      <!-- Search + filter toggle share one row -->
+      <div class="toolbar">
+        <div class="search-wrap">
+          <svg class="ic search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <input
+            id="search"
+            class="search-input"
+            type="search"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Search phrases, outputs, notes…"
+            aria-label="Search phrases">
+          <button id="searchClear" class="search-clear hide" type="button" aria-label="Clear search">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
         <button id="filterToggle" class="filter-toggle" type="button" aria-expanded="false" aria-controls="filterBar">
           <svg class="ic ft-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 3H2l8 9.5V19l4 2v-8.5L22 3Z"/></svg>
           <span class="ft-label">Filters</span>
           <span class="ft-dot" aria-hidden="true"></span>
           <svg class="ic ft-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </button>
-        <div class="filter-bar" id="filterBar"><div class="filter-chips-clip"><div class="filter-chips" id="filterChips"></div></div></div>
+      </div>
+
+      <!-- Filters (collapsible): "Show Only Bugs" switch + category chips -->
+      <div class="filter-region" id="filterRegion">
+        <div class="filter-bar" id="filterBar">
+          <div class="filter-chips-clip">
+            <div class="filter-panel">
+              <button id="bugSwitch" class="switch-row" type="button" role="switch" aria-checked="false">
+                <span class="switch" aria-hidden="true"><span class="switch-knob"></span></span>
+                <span class="switch-label">Show Only Bugs</span>
+                <span class="switch-count" id="bugCount" aria-hidden="true"></span>
+              </button>
+              <div class="filter-chips" id="filterChips"></div>
+            </div>
+          </div>
+        </div>
       </div>
     </header>
 
     <!-- ============ MAIN ============ -->
     <main id="main" class="main">
+
+      <!-- Desktop "back to home" breadcrumb, shown only on info pages -->
+      <button id="backToHome" class="breadcrumb" type="button">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        Back to Search Phrases
+      </button>
 
       <!-- Data views are rendered by app.js -->
       <section id="phraseView" class="data-view" data-tab="phrase" aria-label="Storage search phrases"></section>
